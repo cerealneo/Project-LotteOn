@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+            href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+            rel="stylesheet">
+    <link rel="stylesheet" href="/css/common/_header.css">
+    <link rel="stylesheet" href="/css/common/_footer.css">
+    <link rel="stylesheet" href="/css/cs/index.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/swiper/swiper-bundle.min.css"/>
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+    <script src="https://unpkg.com/swiper/swiper-bundle.min.js"></script>
+
+    <script>
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const bar = document.querySelector('.bar');
+            const barcate = document.querySelector('.bar-cate');
+            const fullview = document.querySelector('.full-view');
+            const fullmenu = document.querySelector('.full-menu');
+            const all = document.getElementsByClassName('all')[0];
+            const rank = document.querySelector('.rank');
+            const ranknav = document.getElementById('rank-nav');
+
+            rank.addEventListener('click', () => {
+                ranknav.classList.toggle('rank-show');
+            });
+
+            rank.addEventListener('mouseleave', () => {
+                ranknav.classList.remove('rank-show');
+            });
+            /*
+            const rankitem = document.getElementsByClassName('rank-item')[0];
+            let currentIndex = 0;
+            */
+
+            bar.addEventListener('click', () => {
+                barcate.classList.toggle('show');
+            });
+
+            bar.addEventListener('mouseleave', () => {
+                barcate.classList.remove('show');
+            });
+
+            fullview.addEventListener('click', () => {
+                fullmenu.classList.toggle('menu');
+            });
+
+            all.addEventListener('mouseleave', () => {
+                fullmenu.classList.remove('menu');
+            });
+
+            /*
+            function showNextItem() {
+                currentIndex = (currentIndex + 1) % rankitem.length;
+                ranklist.style.transform = `translateY(-${currentIndex * 100}%)`;
+            }
+
+            setInterval(showNextItem, 3000);
+            */
+        });
+    </script>
+</head>
+
+<body>
+<div id="wrapper">
+    <th:block th:include="/common/_header"/>
+
+    <main>
+        <article class="content">
+            <section class="main-content">
+                <div class="complete">
+                    <span class="heading-title"><span class="highlight">롯데ON</span>이 도와드릴게요!</span>
+                </div>
+                <div class="cs-box">
+                    <div class="cs-title">
+                        <h3>공지사항</h3>
+                        <a th:href="@{/notice/all-list}" class="cs-more">전체보기 ▶</a>
+                    </div>
+                    <table class="cs-table">
+                        <tbody>
+                        <tr th:each="notice : ${notices}">
+                            <td class="notice-title">
+                                <a th:href="@{'/notice/view/' + ${notice.noticeId}}" th:text="${notice.title}">공지 제목</a>
+                            </td>
+                            <td class="notice-date" th:text="${#temporals.format(notice.uploadAt, 'yy.MM.dd')}">날짜</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+
+                <div class="cs-box">
+                    <div class="cs-title">
+                        <h3>자주하는질문</h3>
+                    </div>
+                    <div class="faq-icons">
+                        <div class="faq-item">
+                            <a th:href="@{/faq/member-list}">
+                                <img src="/images/cs/member.png" alt="회원">
+                                <p>회원</p>
+                            </a>
+                        </div>
+                        <div class="faq-item">
+                            <a th:href="@{/faq/coupon-list}">
+                                <img src="/images/cs/coupon.png" alt="쿠폰/이벤트">
+                                <p>쿠폰 / 이벤트</p>
+                            </a>
+                        </div>
+                        <div class="faq-item">
+                            <a th:href="@{/faq/order-list}">
+                                <img src="/images/cs/order.png" alt="주문/결제">
+                                <p>주문 / 결제</p>
+                            </a>
+                        </div>
+                        <div class="faq-item">
+                            <a th:href="@{/faq/delivery}">
+                                <img src="/images/cs/delivery.png" alt="배송">
+                                <p>배송</p>
+                            </a>
+                        </div>
+                        <div class="faq-item">
+                            <a th:href="@{/faq/return-list}">
+                                <img src="/images/cs/money-back.png" alt="취소/반품/교환">
+                                <p>취소 / 반품 / 교환</p>
+                            </a>
+                        </div>
+                        <div class="faq-item">
+                            <a th:href="@{/faq/safy}">
+                                <img src="/images/cs/safty.png" alt="안전결제">
+                                <p>안전결제</p>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cs-box">
+                    <div class="cs-title">
+                        <h3>문의하기</h3>
+                        <a th:href="@{/qna/member-list}" class="cs-more">전체보기 ▶</a>
+                    </div>
+                    <table class="inquiry-table">
+                        <tbody>
+                        <tr th:each="qna : ${qnas}">
+                            <td class="question">
+                                <span class="category" th:text="'[' + ${qna.qnaType1} + ']'"></span>
+                                <a th:href="@{'/qna/view/' + ${qna.qnaId}}" th:text="${qna.title}">제목</a>
+                            </td>
+                            <td class="writer" th:text="${#strings.substring(qna.user.uid, 0, 3)} + '**'">작성자</td>
+                            <td class="date" th:text="${#temporals.format(qna.date, 'yy.MM.dd')}">날짜</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <a th:href="@{/qna/write}" class="write-link">문의글 작성 <span>▶</span></a>
+                </div>
+
+                <div class="cs-box">
+                    <div class="cs-title">
+                        <h3>1:1 상담안내</h3>
+                    </div>
+
+                    <div class="consult-wrapper">
+                        <div class="consult-box">
+                            <h4>이용안내</h4>
+                            <p><span class="sub">일반회원 / 비회원</span><br>
+                                <strong class="phone">1566 - 0001</strong> (평일 09:00 ~ 18:00)
+                            </p>
+                            <p><span class="sub">스마일클럽 전용</span><br>
+                                <strong class="phone">1566 - 0002</strong> (365일 09:00 ~ 18:00)
+                            </p>
+                        </div>
+
+                        <div class="consult-box">
+                            <h4>판매상담이용안내</h4>
+                            <p><span class="sub">판매고객</span><br>
+                                <strong class="phone">1566 - 5700</strong> (평일 09:00 ~ 18:00)
+                            </p>
+                            <p class="bold-note">판매자가입 및 서류접수안내 〉</p>
+                        </div>
+                    </div>
+                </div>
+
+
+            </section>
+        </article>
+    </main>
+
+    <th:block th:include="/common/_footer"/>
+</div>
+</body>
+
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin/index.css}">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_header.css}">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_footer.css}">
+    <!-- js -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle} +'관리자'">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+</head>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        $('.hover').click(function (e) {
+            $(this).parent().toggleClass('active');
+        })
+
+        const barChartCanvas = document.getElementById('myChart');
+        const barChartCtx = barChartCanvas.getContext('2d');
+
+        const barChart = new Chart(barChartCtx, {
+            type: 'bar',
+            data: {
+                labels: ['10-10', '10-11', '10-12', '10-13', '10-14'],
+                datasets: [{
+                    label: '주문',
+                    data: [12, 19, 3, 5, 2],
+                    backgroundColor: 'rgba(54, 162, 235, 0.8)', // 파란색
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }, {
+                    label: '결제',
+                    data: [5, 8, 1, 12, 7],
+                    backgroundColor: 'rgba(255, 99, 132, 0.8)', // 빨간색
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 1
+                }, {
+                    label: '취소',
+                    data: [2, 3, 7, 2, 5],
+                    backgroundColor: 'rgba(75, 192, 192, 0.8)', // 초록색
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // 파이 차트를 위한 <canvas> 요소 추가 (HTML에)
+        // <canvas id="pieChart" width="300" height="300"></canvas>
+
+        const pieChartCanvas = document.getElementById('pieChart');
+        const pieChartCtx = pieChartCanvas.getContext('2d');
+
+        const pieChart = new Chart(pieChartCtx, {
+            type: 'pie',
+            data: {
+                labels: ['가전', '식품', '의류', '기타'],
+                datasets: [{
+                    data: [30, 20, 40, 10],
+                    backgroundColor: [
+                        'rgba(54, 162, 235, 0.8)', // 파란색
+                        'rgba(255, 99, 132, 0.8)', // 빨간색
+                        'rgba(75, 192, 192, 0.8)', // 초록색
+                        'rgba(255, 206, 86, 0.8)'  // 노란색
+                    ],
+                    borderColor: [
+                        'rgba(54, 162, 235, 1)',
+                        'rgba(255, 99, 132, 1)',
+                        'rgba(75, 192, 192, 1)',
+                        'rgba(255, 206, 86, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true, // 비율 유지 활성화
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+
+    });
+</script>
+
+<body>
+<th:block th:include="/common/_admin_header"/>
+<main>
+    <div class="main-wrapper">
+        <th:block th:include="/common/_admin_aside"/>
+
+        <div class="main">
+            <div class="setting">
+                <h1>관리자메인</h1>
+                <ul>
+                    <li><a th:href="@{/admin/index}">HOME &nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/index}"><span>관리자 메인 &nbsp;</span></a></li>
+                </ul>
+            </div>
+            <div class="line"></div>
+            <div class="status">
+                <div class="chart_wrapper">
+                    <div class="chart">
+                        <h2>집계현황</h2>
+                        <canvas id="myChart" width="400" height="300"></canvas>
+                    </div>
+                    <div class="chart">
+                        <h2>주요 매출</h2>
+                        <canvas id="pieChart" width="300" height="300"></canvas>
+                    </div>
+                </div>
+                <div class="operation">
+                    <h2>운영현황</h2>
+                    <table border="1">
+                        <tr>
+                            <td><span class="name">입금대기</span><br><span class="count">101</span></td>
+                            <td><span class="name">배송준비</span><br><span class="count">124</span></td>
+                            <td><span class="name">취소요청</span><br><span class="count">14</span></td>
+                            <td><span class="name">교환요청</span><br><span class="count">7</span></td>
+                            <td><span class="name">반품요청</span><br><span class="count">24</span></td>
+                        </tr>
+                    </table>
+                    <table border="1">
+                        <thead class="division">
+                        <tr>
+                            <th><span class="name">구분</span></th>
+                            <th><span class="name">주문 건수</span></th>
+                            <th><span class="name">주문 금액</span></th>
+                            <th><span class="name">회원 가입</span></th>
+                            <th><span class="name">방문자 수</span></th>
+                            <th><span class="name">문의 게시물</span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td>합계</td>
+                            <td class="highlight"><span class="count">131</span></td>
+                            <td class="highlight"><span class="count">3,700,000</span></td>
+                            <td class="highlight"><span class="count">232</span></td>
+                            <td class="highlight"><span class="count">2,500</span></td>
+                            <td class="highlight"><span class="count">25</span></td>
+                        </tr>
+                        <tr>
+                            <td>오늘</td>
+                            <td>60</td>
+                            <td>1,200,000</td>
+                            <td>102</td>
+                            <td>1,300</td>
+                            <td>13</td>
+                        </tr>
+                        <tr>
+                            <td>어제</td>
+                            <td>71</td>
+                            <td>2,500,000</td>
+                            <td>130</td>
+                            <td>1,200</td>
+                            <td>12</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="notice">
+                <div class="notice-in">
+                    <div class="h2">
+                        <h2>공지사항</h2>
+                    </div>
+                    <table>
+                        <tr th:each="notice : ${notices}">
+                            <td><a th:href="@{'/notice/view/' + ${notice.noticeId}}" th:text="${notice.title}">공지 제목</a>
+                            </td>
+                            <td th:text="${#temporals.format(notice.uploadAt, 'yy.MM.dd')}">날짜</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="inqu">
+                    <div class="h2">
+                        <h2>고객문의</h2>
+                    </div>
+                    <table>
+                        <tr th:each="qna : ${qnas}">
+                            <td>
+                                <span th:text="'[' + ${qna.qnaType1} + ']'"></span>
+                                <a th:href="@{'/qna/view/' + ${qna.qnaId}}" th:text="${qna.title}">제목</a>
+                            <td class="writer" th:text="${#strings.substring(qna.user.uid, 0, 3)} + '**'">작성자</td>
+                            <td class="date" th:text="${#temporals.format(qna.date, 'yy.MM.dd')}">날짜</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:include="/common/_admin_footer"/>
+</body>
+
+</html>

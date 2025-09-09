@@ -1,0 +1,424 @@
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_header.css}">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_footer.css}">
+    <link rel="stylesheet" th:href="@{/css/admin/member/list.css}">
+    <!-- js -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+    <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+</head>
+<script>
+        function postcode() {
+        new daum.Postcode({
+            oncomplete: function (data) {
+                document.getElementById('zip').value = data.zonecode; // 우편번호
+                document.getElementById('addr1').value = data.roadAddress; // 주소
+                document.getElementById('addr2').focus(); // 상세주소로 포커스 이동
+            }
+        }).open();
+    }
+
+    function openModal(className) {
+        document.querySelector(`.${className}`).style.display = 'flex';
+    }
+
+    function openModifyModal(uid) {
+        console.log('openModifyModal 호출됨: ', uid);
+
+        fetch(`/admin/member/getModifyModal?uid=${uid}`)
+            .then(response => response.json())
+            .then(data => {
+                console.log("받은 데이터: ", data);
+                document.getElementById("uid").value = data.uid;
+                document.getElementById("uname").value = data.uname;
+                document.querySelector(`input[name="gender"][value="${data.gender}"]`).checked = true;
+                document.getElementById("grade").value = data.grade;
+                document.getElementById("email").value = data.email;
+                document.getElementById("hp").value = data.hp;
+                document.getElementById("zip").value = data.zip;
+                document.getElementById("addr1").value = data.addr1;
+                document.getElementById("addr2").value = data.addr2;
+                document.getElementById("u_created_at").value = data.u_created_at.replace('T', ' ');
+                document.getElementById("u_last_login").value = data.u_last_login.replace('T', ' ');
+
+                const statusText = document.getElementById("statusText");
+                statusText.textContent = data.status;
+                statusText.classList.remove('status-normal', 'status-stopped', 'status-gray');
+
+                if (data.status === '정상') {
+                    statusText.classList.add('status-normal');
+                } else if (data.status === '중지') {
+                    statusText.classList.add('status-stopped');
+                } else if (data.status === '휴먼' || data.status === '탈퇴') {
+                    statusText.classList.add('status-gray');
+                }
+
+                openModal('register-modal');
+            })
+            .catch(error => console.error('Error fetching user data:', error));
+    }
+
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+        $('.hover').click(function (e) {
+            $(this).parent().toggleClass('active');
+        })
+
+        const checkAll = document.getElementById('checkAll');
+        const checkboxes = document.querySelectorAll('.userCheckbox');
+
+        checkAll.addEventListener('change', function () {
+            checkboxes.forEach(function (cb) {
+                cb.checked = checkAll.checked;
+            });
+        });
+
+
+        // 모달 닫기 함수
+        window.closeModal = function () {
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.style.display = 'none';
+            });
+        };
+
+
+        document.querySelectorAll('select[name="grade"]').forEach(select => {
+            select.addEventListener('change', function () {
+                const row = select.closest('tr');
+                const checkbox = row.querySelector('.userCheckbox');
+                if (checkbox) checkbox.checked = true;
+            });
+        });
+
+        document.querySelector('.select-delete').addEventListener('click', function (e) {
+            e.preventDefault();
+
+            const payload = [];
+
+            // 체크된 사용자만 대상
+            const checkedBoxes = document.querySelectorAll('.userCheckbox:checked');
+            checkedBoxes.forEach(cb => {
+                const uid = cb.value;
+                const row = cb.closest('tr');
+                const gradeSelect = row.querySelector('select[name="grade"]');
+                const grade = gradeSelect?.value;
+
+                if (uid && grade) {
+                    payload.push({uid, grade});
+                }
+            });
+
+            if (payload.length === 0) {
+                alert('수정할 회원을 선택하세요.');
+                return;
+            }
+
+            fetch('/admin/member/update-grade', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+                .then(res => res.text())
+                .then(result => {
+                    if (result === 'success') {
+                        alert('등급이 수정되었습니다.');
+                        location.reload();
+                    } else {
+                        alert('수정에 실패했습니다.');
+                    }
+                })
+                .catch(error => {
+                    console.error(error);
+                    alert('서버 오류가 발생했습니다.');
+                });
+        });
+
+        document.querySelector('.register').addEventListener('click', function () {
+            const data = {
+                uid: document.getElementById("uid").value,
+                uname: document.getElementById("uname").value,
+                gender: document.querySelector('input[name="gender"]:checked').value,
+                status: document.getElementById("status").value,
+                grade: document.getElementById("grade").value,
+                email: document.getElementById("email").value,
+                hp: document.getElementById("hp").value,
+                zip: document.getElementById("zip").value,
+                addr1: document.getElementById("addr1").value,
+                addr2: document.getElementById("addr2").value
+            };
+
+            fetch('/admin/member/update-info', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+                .then(res => res.text())
+                .then(result => {
+                    if (result === 'success') {
+                        alert('회원 정보가 수정되었습니다.');
+                        closeModal();
+                        location.reload();
+                    } else {
+                        alert('수정에 실패했습니다.');
+                    }
+                })
+                .catch(error => {
+                    console.error(error);
+                    alert('서버 오류가 발생했습니다.');
+                });
+        });
+
+        document.querySelectorAll('.status-toggle').forEach(button => {
+            button.addEventListener('click', function () {
+                const uid = this.getAttribute('data-uid');
+                const newStatus = this.getAttribute('data-status');
+
+                const confirmMsg = newStatus === '중지'
+                    ? `정말로 ${uid} 회원을 중지시키겠습니까?`
+                    : `정말로 ${uid} 회원을 정상으로 활성화하시겠습니까?`;
+
+                if (!confirm(confirmMsg)) return;
+
+                fetch('/admin/member/update-status', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({uid, status: newStatus})
+                })
+                    .then(res => res.text())
+                    .then(result => {
+                        if (result === 'success') {
+                            alert(`회원 상태가 ${newStatus}로 변경되었습니다.`);
+                            location.reload();
+                        } else {
+                            alert('상태 변경에 실패했습니다.');
+                        }
+                    })
+                    .catch(error => {
+                        console.error(error);
+                        alert('서버 오류가 발생했습니다.');
+                    });
+            });
+        });
+    });
+</script>
+<body>
+<th:block th:include="/common/_admin_header"/>
+<main>
+    <div>
+        <div class="main-wrapper">
+            <th:block th:include="/common/_admin_aside"/>
+
+            <div class="main">
+                <div class="setting">
+                    <h1>회원목록</h1>
+                    <ul>
+                        <li><a th:href="@{/admin/index}">HOME&nbsp;>&nbsp;</a></li>
+                        <li><a th:href="@{/admin/member/list}">회원관리&nbsp;>&nbsp;</a></li>
+                        <li><a th:href="@{/admin/member/list}"><span>회원목록&nbsp;</span></a></li>
+                    </ul>
+                </div>
+                <div class="line"></div>
+                <div class="container">
+                    <form th:action="@{/admin/member/search}">
+                        <div class="search">
+                            <select name="searchType">
+                                <option value="uid">아이디</option>
+                                <option value="uname">이름</option>
+                                <option value="email">이메일</option>
+                                <option value="hp">휴대폰</option>
+                            </select>
+                            <input type="text" name="keyword" placeholder="검색어입력">
+                            <button type="submit">검색</button>
+                        </div>
+                    </form>
+                    <form action="#">
+                        <div class="table-wrapper">
+                            <div class="table">
+                                <table>
+                                    <thead>
+                                    <tr>
+                                        <th><input type="checkbox" id="checkAll"></th>
+                                        <th>번호</th>
+                                        <th>아이디</th>
+                                        <th>이름</th>
+                                        <th>성별</th>
+                                        <th>등급</th>
+                                        <th>포인트</th>
+                                        <th>이메일</th>
+                                        <th>휴대폰</th>
+                                        <th>가입일</th>
+                                        <th>상태</th>
+                                        <th>관리</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="user, i:${pageResponseDTO.dtoList}">
+                                        <td><input type="checkbox" class="userCheckbox" name="selectedUsers"
+                                                   th:value="${user.uid}"></td>
+                                        <td>[[${pageResponseDTO.startNo - i.index}]]</td>
+                                        <td>[[${user.uid}]]</td>
+                                        <td>[[${user.uname}]]</td>
+                                        <td>[[${user.gender}]]</td>
+                                        <td>
+                                            <select name="grade" data-uid="[[${user.uid}]]" th:value="${user.grade}">
+                                                <option value="VVIP" th:selected="${user.grade == 'VVIP'}">VVIP</option>
+                                                <option value="VIP" th:selected="${user.grade == 'VIP'}">VIP</option>
+                                                <option value="GOLD" th:selected="${user.grade == 'GOLD'}">GOLD</option>
+                                                <option value="SILVER" th:selected="${user.grade == 'SILVER'}">SILVER
+                                                </option>
+                                                <option value="FAMILY" th:selected="${user.grade == 'FAMILY'}">FAMILY
+                                                </option>
+                                            </select>
+                                        </td>
+                                        <td>[[${user.point}]]</td>
+                                        <td>[[${user.email}]]</td>
+                                        <td>[[${user.hp}]]</td>
+                                        <td>[[${#temporals.format(user.u_created_at, 'yyyy-MM-dd HH:mm:ss')}]]</td>
+                                        <td>
+                                            <span class="" th:text="${user.status}" th:classappend="
+                                            ${user.status} == '정상' ? 'status-normal' :
+                                            (${user.status} == '중지' ? 'status-stopped' :
+                                            (${user.status} == '휴먼' ? 'status-gray' :
+                                            (${user.status} == '탈퇴' ? 'status-gray' : '')))">
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <div>
+                                                <a href="javascript:void(0);"
+                                                   th:attr="onclick=|openModifyModal('${user.uid}')|">[수정]</a>
+                                            </div>
+                                            <div>
+                                                <a href="javascript:void(0);"
+                                                   th:if="${user.status == '정상'}"
+                                                   th:attr="data-uid=${user.uid}, data-status='중지'"
+                                                   class="status-toggle">[중지]</a>
+
+                                                <a href="javascript:void(0);"
+                                                   th:if="${user.status == '중지'}"
+                                                   th:attr="data-uid=${user.uid}, data-status='정상'"
+                                                   class="status-toggle">[재게]</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(pageResponseDTO.dtoList)}">
+                                        <td colspan="12" class="no-results">검색 결과가 없습니다.</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="click">
+                                <button class="select-delete button btn">선택수정</button>
+                            </div>
+                        </div>
+                    </form>
+                    <div class="page" th:if="${pageResponseDTO.total > 0}">
+                        <th:block th:if="${pageResponseDTO.prev}">
+                            <a th:href="@{/admin/member/list(pg=${pageResponseDTO.start - 1})}" class="prev">이전</a>
+                        </th:block>
+
+                        <th:block th:each="num:${#numbers.sequence(pageResponseDTO.start, pageResponseDTO.end)}">
+                            <a th:href="@{/admin/member/list(pg=${num})}" class="page-move"
+                               th:class="${num == pageResponseDTO.pg} ? 'currnt':'num'">[[${num}]]</a>
+                        </th:block>
+
+                        <th:block th:if="${pageResponseDTO.next}">
+                            <a th:href="@{/admin/member/list(pg=${pageResponseDTO.end+1})}"
+                               class="page-move next">다음</a>
+                        </th:block>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<div class="modal-overlay register-modal">
+    <div class="container modal">
+        <div class="title">
+            <h2>회원수정</h2>
+            <button class="X close-btn" onclick="closeModal()">X</button>
+        </div>
+        <div class="content">
+            <div class="form">
+                <table>
+                    <tr>
+                        <td>아이디</td>
+                        <td><input type="text" id="uid" name="uid" readonly></td>
+                    </tr>
+                    <tr>
+                        <td>이름</td>
+                        <td><input type="text" id="uname" name="uname"></td>
+                    </tr>
+                    <tr>
+                        <td>성별</td>
+                        <td class="gender-select">
+                            <input type="radio" id="genderM" name="gender" value="M">남
+                            <input type="radio" id="genderF" name="gender" value="F">여
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>등급</td>
+                        <td><input type="text" id="grade" name="grade" readonly></td>
+                    </tr>
+                    <tr>
+                        <td>상태</td>
+                        <td><span id="statusText"></span></td>
+                    </tr>
+                    <tr>
+                        <td>EMAIL</td>
+                        <td><input type="email" id="email" name="email"></td>
+                    </tr>
+                    <tr>
+                        <td>휴대폰</td>
+                        <td><input type="tel" id="hp" name="hp"></td>
+                    </tr>
+                    <tr>
+                        <td>우편번호</td>
+                        <td><input type="text" id="zip" name="zip"></td>
+                    </tr>
+                    <tr>
+                        <td>기본주소</td>
+                        <td><input type="text" id="addr1" name="addr1">
+                            <button type="button" onclick="postcode()" class="zipcode-btn">검색</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>상세주소</td>
+                        <td><input type="text" id="addr2" name="addr2"></td>
+                    </tr>
+                    <tr>
+                        <td>가입일</td>
+                        <td><input type="text" id="u_created_at" readonly></td>
+                    </tr>
+                    <tr>
+                        <td>최근 로그인</td>
+                        <td><input type="text" id="u_last_login" readonly></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <div class="button">
+            <button type="button" class="register">수정하기</button>
+        </div>
+    </div>
+</div>
+<th:block th:include="/common/_admin_footer"/>
+</body>
+</html>

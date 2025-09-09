@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_header.css}">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_footer.css}">
+    <link rel="stylesheet" th:href="@{/css/admin/config/version.css}">
+    <!-- js -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+</head>
+<script src="/js/modal.js"></script>
+<script>
+    function submitCoupon() {
+        const versionInput = document.querySelector('.register-modal input[type="text"]');
+        const changeHistoryInput = document.querySelector('.register-modal textarea');
+
+        const version = versionInput.value.trim();
+        const changeHistory = changeHistoryInput.value.trim();
+
+        if (!version || !changeHistory) {
+            alert("모든 항목을 입력해주세요.");
+            return;
+        }
+
+        fetch('/admin/config/version', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                versionName: version,
+                changeHistory: changeHistory
+            })
+        })
+            .then(res => res.text())
+            .then(result => {
+                if (result === 'success') {
+                    alert("버전이 등록되었습니다.");
+                    location.reload(); // 새로고침
+                } else {
+                    alert("등록에 실패했습니다.");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("서버 오류가 발생했습니다.");
+            });
+    }
+
+    // 모달 열기 함수
+    function openModal(className) {
+        document.querySelector(`.${className}`).style.display = 'flex';
+    }
+
+    // 모달 닫기 함수 (window에 등록)
+    window.closeModal = function () {
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.style.display = 'none';
+        });
+    };
+
+    // DOM이 모두 로딩된 이후 실행
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // hover 메뉴 토글
+        $('.hover').click(function () {
+            $(this).parent().toggleClass('active');
+        });
+
+        // 등록 모달 열기
+        document.querySelector(".banner-register").addEventListener('click', () => {
+            openModal('register-modal');
+        });
+
+        // 상세 모달 열기
+        document.querySelectorAll("table tr td:last-child .btn").forEach(button => {
+            button.addEventListener('click', (event) => {
+                event.stopPropagation(); // td 클릭 막기
+
+                const row = event.target.closest('tr');
+                const versionId = row.children[2]?.textContent.trim() || '';
+                const changeHistory = row.children[5]?.textContent.trim() || '';
+
+                document.getElementById('modalversionid').innerText = versionId;
+                document.getElementById('modalchangehistory').innerText = changeHistory;
+
+                openModal('info-modal');
+            });
+        });
+
+        // 전체 선택 체크박스
+        document.getElementById("selectAll").addEventListener("change", function () {
+            const checked = this.checked;
+            document.querySelectorAll(".rowCheckbox").forEach(cb => {
+                cb.checked = checked;
+            });
+        });
+
+        // 선택 삭제 기능
+        function deleteSelected() {
+            const selected = Array.from(document.querySelectorAll(".rowCheckbox:checked"))
+                .map(cb => cb.value);
+
+            if (selected.length === 0) {
+                alert("삭제할 항목을 선택해주세요.");
+                return;
+            }
+
+            fetch('/admin/config/version/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(selected)
+            })
+                .then(res => res.text())
+                .then(result => {
+                    if (result === 'success') {
+                        alert("삭제되었습니다.");
+                        location.reload();
+                    } else {
+                        alert("삭제 실패");
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("서버 오류 발생");
+                });
+        }
+
+        // 삭제 버튼 이벤트 연결
+        document.querySelector(".select-delete").addEventListener("click", deleteSelected);
+    });
+</script>
+<body>
+<th:block th:include="/common/_admin_header"/>
+<main>
+    <div class="main-wrapper">
+        <th:block th:include="/common/_admin_aside"/>
+
+        <div class="main">
+            <div class="setting">
+                <h1>버전관리</h1>
+                <ul>
+                    <li><a th:href="@{/admin/index}">HOME &nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/config/basic}">환경설정 &nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/config/version}"><span>버전관리 &nbsp;</span></a></li>
+                </ul>
+            </div>
+            <div class="line"></div>
+            <div class="container">
+                <div class="version-list">
+                    <h2>버전 목록</h2>
+                    <div class="version-list-text p-div">
+                        <p>사이트 버전 목록입니다.</p>
+                    </div>
+                </div>
+                <div class="table">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th><input type="checkbox" id="selectAll"></th>
+                            <th>번호</th>
+                            <th>버전</th>
+                            <th>작성자</th>
+                            <th>등록일시</th>
+                            <th>변경내역</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="ver : ${versions}">
+                            <td><input type="checkbox" class="rowCheckbox" name="selectedIds"
+                                       th:value="${ver.versionId}"></td>
+                            <td th:text="${ver.versionId}">1</td>
+                            <td th:text="${ver.versionName}">버전명</td>
+                            <td th:text="${ver.user.uid}"></td>
+                            <td th:text="${#temporals.format(ver.rdate, 'yyyy-MM-dd HH:mm:ss')}">등록일</td>
+                            <td th:text="${ver.changeHistory}" style="display: none"></td>
+                            <td>
+                                <button class="btn">[확인]</button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="click">
+                    <button type="button" class="select-delete button">
+                        <i class="fas fa-trash-alt"></i> 선택삭제
+                    </button>
+                    <button class="banner-register button btn">버전등록</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+<div class="modal-overlay register-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title"><span>■</span>버전등록</div>
+            <button class="modal-button" onclick="closeModal()">X</button>
+        </div>
+
+        <div class="modal-table">
+            <table>
+                <tr>
+                    <td class="label">버전</td>
+                    <td><input type="text" class="text" placeholder="버전입력하기"></td>
+                </tr>
+                <tr>
+                    <td class="label">변경내역</td>
+                    <td><textarea placeholder="변경내역 작성하기"></textarea></td>
+                </tr>
+            </table>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="submit-btn" onclick="submitCoupon()">등록</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay info-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title"><span>■</span>버전확인</div>
+            <button class="modal-button" onclick="closeModal()">X</button>
+        </div>
+
+
+        <table class="info-table">
+            <tr>
+                <td class="label">버전</td>
+                <td id="modalversionid"></td>
+            </tr>
+            <tr>
+                <td class="label">변경내역</td>
+                <td id="modalchangehistory"></td>
+            </tr>
+        </table>
+
+        <div class="modal-footer">
+            <button onclick="closeModal()">닫기</button>
+        </div>
+    </div>
+</div>
+<th:block th:include="/common/_admin_footer"/>
+</body>
+</html>

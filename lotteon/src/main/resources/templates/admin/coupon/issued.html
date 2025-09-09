@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/coupon/issued.css}">
+    <link rel="stylesheet" href="https://unpkg.com/swiper/swiper-bundle.min.css"/>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+</head>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+// .hover 클릭 시 부모에 active 클래스 토글
+        $('.hover').click(function (e) {
+            $(this).parent().toggleClass('active');
+        });
+
+
+        // 모달 열기 함수
+        function openModal(className) {
+            document.querySelector(`.${className}`).style.display = 'flex';
+        }
+
+        // 모달 닫기 함수
+        window.closeModal = function () {
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.style.display = 'none';
+            });
+        };
+
+        document.querySelectorAll("table tr td:first-child").forEach(td => {
+            td.style.cursor = 'pointer';
+            td.addEventListener('click', (event) => {
+                const row = event.target.parentElement; // 클릭한 td의 부모 tr
+
+
+                const issueId = row.children[0]?.innerText.trim() || '';
+                const couponId = row.children[1]?.innerText.trim() || '';
+                const couponType = row.children[2]?.innerText.trim() || '';
+                const couponName = row.children[3]?.innerText.trim() || '';
+                const uid = row.children[4]?.innerText.trim() || '';
+                const status = row.children[5]?.innerText.trim() || '';
+                const issuer = row.children[7]?.innerText.trim() || '';
+                const benefit = row.children[8]?.innerText.trim() || '';
+                const notes = row.children[9]?.innerText.trim() || '';
+                const usedDate = row.children[10]?.innerText.trim() || '';
+
+                modalUsageStatus.classList.remove('status-used', 'status-notused', 'status-stopped'); // 기존 클래스 제거
+                if (status === '사용') {
+                    modalUsageStatus.classList.add('status-used');
+                } else if (status === '미사용') {
+                    modalUsageStatus.classList.add('status-notused');
+                } else if (status === '중단') {
+                    modalUsageStatus.classList.add('status-stopped');
+                }
+
+                // 모달에 데이터 넣기
+                document.getElementById('modalCouponNumber').innerText = couponId;
+                document.getElementById('modalIssueNumber').innerText = issueId;
+                document.getElementById('modalIssuer').innerText = issuer;
+                document.getElementById('modalUsageStatus').innerText = status;
+                document.getElementById('modalRecipient').innerText = uid;
+                document.getElementById('modalCouponType').innerText = couponType;
+                document.getElementById('modalCouponName').innerText = couponName;
+                document.getElementById('modalBenefit').innerText = benefit;
+                document.getElementById('modalUsagePeriod').innerText = usedDate;
+                document.getElementById('modalNotes').innerText = notes;
+
+                document.getElementById('modal-couponTitle').innerText = `[쿠폰번호: ${couponId}]`;
+
+                openModal('info-modal'); // 모달 열기
+            });
+        });
+
+        document.querySelectorAll('.end, .end2').forEach(button => {
+            button.addEventListener('click', function () {
+                const row = this.closest('tr');
+                const issueNumber = row.children[0]?.innerText.trim();
+
+                if (confirm(`발급번호 ${issueNumber} 쿠폰을 정말 중단하시겠습니까?`)) {
+                    fetch('/admin/coupon/issued/stop', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({issueNumber: issueNumber})
+                    })
+                        .then(response => response.text())
+                        .then(result => {
+                            if (result === 'success') {
+                                alert('쿠폰이 중단되었습니다.');
+                                const statusCell = row.querySelector('td:nth-child(6) span');
+                                statusCell.innerText = '중단';
+                                statusCell.className = 'status-stopped';
+
+                                const usedDateCell = row.querySelector('td:nth-child(7)');
+                                const now = new Date();
+                                const formattedDate = now.getFullYear() + '-'
+                                    + String(now.getMonth() + 1).padStart(2, '0') + '-'
+                                    + String(now.getDate()).padStart(2, '0') + ' '
+                                    + String(now.getHours()).padStart(2, '0') + ':'
+                                    + String(now.getMinutes()).padStart(2, '0') + ':'
+                                    + String(now.getSeconds()).padStart(2, '0');
+                                usedDateCell.innerText = formattedDate;
+
+                                const manageCell = row.querySelector('td:nth-child(8)');
+                                manageCell.innerHTML = '';
+                            } else {
+                                alert('중단 실패했습니다.');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('서버 오류 발생');
+                        });
+                }
+            });
+        });
+    });
+</script>
+<body>
+<th:block th:include="/common/_admin_header"/>
+<main>
+    <div class="main-wrapper">
+        <th:block th:include="/common/_admin_aside"/>
+
+        <div class="main">
+            <div class="setting">
+                <h1>쿠폰발급현황</h1>
+                <ul>
+                    <li><a th:href="@{/admin/index}">HOME&nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/coupon/list}">쿠폰관리&nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/coupon/issued}"><span>쿠폰발급현황&nbsp;</span></a></li>
+                </ul>
+            </div>
+            <div class="line"></div>
+            <div class="container">
+                <div class="search">
+                    <form th:action="@{/admin/coupon/issued}" method="get">
+                        <select name="type" id="searchType" style="margin-right: 5px;">
+                            <option value="issueId">발급번호</option>
+                            <option value="couponId">쿠폰번호</option>
+                            <option value="couponName">쿠폰명</option>
+                            <option value="userId">사용자</option>
+                        </select>
+                        <input type="text" name="keyword" placeholder="검색어입력">
+                        <button type="submit">검색</button>
+                    </form>
+                </div>
+
+                <div class="table-wrapper ">
+                    <table class="coupon-table">
+                        <thead>
+                        <tr>
+                            <th>발급번호</th>
+                            <th>쿠폰번호</th>
+                            <th>쿠폰종류</th>
+                            <th>쿠폰명</th>
+                            <th>사용자</th>
+                            <th>상태</th>
+                            <th>사용일</th>
+                            <th>관리</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="issued : ${issuedPage.content}">
+                            <td th:text="${issued.issueId}"></td>
+                            <td th:text="${issued.coupon.couponId}"></td>
+                            <td th:text="${issued.coupon.couponType}"></td>
+                            <td th:text="${issued.coupon.couponName}"></td>
+                            <td th:text="${issued.user.uid}"></td>
+                            <td>
+                                <span th:text="${issued.status}"
+                                      th:classappend="|status-label ${issued.status == '사용' ? 'status-used' : (issued.status == '미사용' ? 'status-notused' : 'status-stopped')}|">
+                                </span>
+                            </td>
+                            <td th:text="${issued.status == '미사용'} ? '' : ${#temporals.format(issued.usedDate, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                            <td th:text="${issued.coupon.sellerCompany}" style="display: none"></td>
+                            <td th:text="${issued.coupon.benefit}" style="display: none"></td>
+                            <td th:text="${issued.coupon.other}" style="display: none"></td>
+                            <td style="display: none">
+                                <span th:text="${issued.coupon.validFrom}"></span> <br> ~ <br> <span th:text="${issued.coupon.validTo}"></span>
+                            </td>
+                            <td>
+                                <th:block th:if="${issued.status == '미사용'}">
+                                    <span class="end" th:if="${issued.status == '미사용'}">중단</span>
+                                </th:block>
+                                <th:block th:if="${issued.status != '미사용'}">
+                                </th:block>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="pagination">
+                        <th:block th:if="${issuedPage.hasPrevious()}">
+                            <a th:href="@{/admin/coupon/issued(page=${issuedPage.number - 1}, type=${type}, keyword=${keyword})}">이전</a>
+                        </th:block>
+
+                        <th:block th:each="i : ${#numbers.sequence(0, issuedPage.totalPages - 1)}">
+                            <a th:href="@{/admin/coupon/issued(page=${i}, type=${type}, keyword=${keyword})}"
+                               th:text="${i + 1}"
+                               th:classappend="${i == issuedPage.number} ? 'active'">
+                            </a>
+                        </th:block>
+
+                        <th:block th:if="${issuedPage.hasNext()}">
+                            <a th:href="@{/admin/coupon/issued(page=${issuedPage.number + 1}, type=${type}, keyword=${keyword})}">다음</a>
+                        </th:block>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<div id="couponModal" class="modal-overlay info-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">쿠폰정보</div>
+            <div class="modal-title" id="modal-couponTitle"></div>
+            <button class="modal-button" onclick="closeModal()">X</button>
+        </div>
+
+        <div class="modal-body">
+            <table class="info-table">
+                <tr>
+                    <th>쿠폰 번호</th>
+                    <td id="modalCouponNumber"></td>
+                    <th>발급처</th>
+                    <td id="modalIssuer"></td>
+                </tr>
+                <tr>
+                    <th>발급 번호</th>
+                    <td id="modalIssueNumber"></td>
+                    <th>사용 여부</th>
+                    <td id="modalUsageStatus"></td>
+                </tr>
+                <tr>
+                    <th>쿠폰 종류</th>
+                    <td id="modalCouponType"></td>
+                    <th>발급 대상</th>
+                    <td id="modalRecipient"></td>
+                </tr>
+                <tr>
+                    <th>쿠폰명</th>
+                    <td colspan="3" id="modalCouponName"></td>
+                </tr>
+                <tr>
+                    <th>혜택</th>
+                    <td colspan="3" id="modalBenefit"></td>
+                </tr>
+                <tr>
+                    <th>사용 기간</th>
+                    <td colspan="3" id="modalUsagePeriod"></td>
+                </tr>
+                <tr>
+                    <th>유의사항</th>
+                    <td colspan="3" id="modalNotes" class="scrollable-notes"></td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="modal-footer">
+            <button class="submit-btn" onclick="closeModal()">닫기</button>
+        </div>
+    </div>
+</div>
+
+
+<th:block th:include="/common/_admin_footer"/>
+</body>
+</html>
+    

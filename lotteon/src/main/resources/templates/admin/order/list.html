@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_header.css}">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_footer.css}">
+    <link rel="stylesheet" th:href="@{/css/admin/order/list.css}">
+    <link rel="stylesheet" th:href="@{/css/admin/order/order_details_popup.css}">
+    <link rel="stylesheet" th:href="@{/css/admin/order/shipping_register_popup.css}">
+    <!-- js -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+</head>
+<script>
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+        $('.hover').click(function (e) {
+            $(this).parent().toggleClass('active');
+        })
+
+        // 모달 열기 함수
+        function openModal(className) {
+            document.querySelector(`.${className}`).style.display = 'flex';
+        }
+
+        // 모달 닫기 함수
+        window.closeModal = function () {
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.style.display = 'none';
+            });
+        };
+
+        //등록 버튼 클릭 시 주문상세 모달 열기
+        // document.querySelector(".detail-btn").addEventListener('click', () => {
+        //     openModal('detail-modal');
+        // });
+
+        //등록 버튼 클릭 시 배송입력 모달 열기
+        // document.querySelector(".delivery-btn").addEventListener('click', () => {
+        //     openModal('delivery-modal');
+        // });
+
+
+    });
+
+
+    // 배송 입력 모달 AJAX
+    function openDeliveryModal(oid) {
+        fetch(`/admin/order/deliveryDetail?oid=` + oid)
+            .then(res => res.json())
+            .then(data => {
+                console.log(data);
+                document.querySelector('div.order-num p').textContent = data.oid;
+                document.querySelector('input[name="oid"]').value = data.oid;
+                document.querySelector('input[name="recipient"]').value = data.recipient;
+                document.querySelector('input[name="zip"]').value = data.zip;
+                document.querySelector('input[name="addr1"]').value = data.addr1;
+                document.querySelector('input[name="addr2"]').value = data.addr2;
+                document.querySelector('select[name="delivery_company"]').value = data.delivery_company;
+                document.querySelector('input[name="delivery_num"]').value = data.delivery_num;
+                document.querySelector('input[name="other"]').value = data.other;
+
+                document.querySelector('.delivery-modal').style.display = 'block';
+
+            });
+    }
+
+    // 주문 상세 모달 AJAX
+    function openOrderModal(oid) {
+        fetch(`/admin/order/orderDetail?oid=` + oid)
+            .then(res => res.json())
+            .then(data => {
+                console.log(data);
+
+                // 데이터가 배열인 경우 첫 번째 요소 선택
+                const order = Array.isArray(data) ? data[0] : data;
+
+                if (!order) {
+                    alert("주문 데이터를 불러올 수 없습니다.");
+                    return;
+                }
+
+                document.querySelectorAll('.pid').forEach(el => el.innerText = order.pid || '-');
+                document.querySelectorAll('.oid').forEach(el => el.innerText = order.oid || '-');
+                document.querySelectorAll('.pname').forEach(el => el.innerText = order.pname || '-');
+                document.querySelectorAll('.company').forEach(el => el.innerText = order.company || '-');
+                document.querySelectorAll('.price').forEach(el => el.innerText = order.price || '-');
+                document.querySelectorAll('.discount').forEach(el => el.innerText = order.discount || '-');
+                document.querySelectorAll('.quantity').forEach(el => el.innerText = order.quantity || '-');
+                document.querySelectorAll('.delivery_free').forEach(el => el.innerText = order.delivery_free || '-');
+                document.querySelectorAll('.order_total').forEach(el => el.innerText = order.order_total || '-');
+                document.querySelectorAll('.total_price').forEach(el => el.innerText = order.total_price || '-');
+                document.querySelectorAll('.total_discount').forEach(el => el.innerText = order.total_discount || '-');
+                document.querySelectorAll('.total_delivery_free').forEach(el => el.innerText = order.total_delivery_free || '-');
+                document.querySelectorAll('.total_pay').forEach(el => el.innerText = order.total_pay || '-');
+                document.querySelectorAll('.payment').forEach(el => el.innerText = order.payment || '-');
+                document.querySelectorAll('.order_status').forEach(el => el.innerText = order.order_status || '-');
+                document.querySelectorAll('.recipient').forEach(el => el.innerText = order.recipient || '-');
+
+                // 주문자/연락처 통합 불러오기
+                const unameHp = `${order.uname || '-'} / ${order.hp || '-'}`;
+                document.querySelectorAll('.uname-hp').forEach(el => el.innerText = unameHp);
+
+                // 신용카드/번호 통합 불러오기 (현재 신용카드 번호 없어서 안됨)
+
+                // 기본주소/상세주소 통합 불러오기
+                const allAddr = `${order.addr1 || '-'} ${order.addr2 || '-'}`;
+                document.querySelectorAll('.all-addr').forEach(el => el.innerText = allAddr);
+
+                // // 이미지 설정
+                // const imgSrc = order.img_file_1 ? `/uploads/${order.img_file_1}` : '/uploads/default.png';
+                // document.querySelector('.product-image').src = imgSrc;
+
+                document.querySelector('.detail-modal').style.display = 'block';
+            })
+            .catch(err => {
+                console.error(err);
+                alert("주문 데이터를 불러오는 중 오류가 발생했습니다.");
+            });
+    }
+
+
+</script>
+<body>
+<th:block th:include="/common/_admin_header"/>
+<main>
+    <div class="main-wrapper">
+        <th:block th:include="/common/_admin_aside"/>
+
+        <div class="main">
+            <div class="setting">
+                <h1>주문현황</h1>
+                <ul>
+                    <li><a th:href="@{/admin/index}">HOME&nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/order/list}">주문관리&nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/order/list}"><span>주문현황&nbsp;</span></a></li>
+                </ul>
+            </div>
+            <div class="line"></div>
+            <div class="container">
+                <form th:action="@{/admin/order/search}">
+                    <div class="search">
+                        <select name="searchType" id="">
+                            <option value="oid">주문번호</option>
+                            <option value="uid">주문자</option>
+                            <option value="uname">주문자명</option>
+                        </select>
+                        <input type="text" name="keyword" placeholder="검색어입력">
+                        <button type="submit">검색</button>
+                    </div>
+                </form>
+                <div class="table-wrapper">
+                    <div class="table">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>주문번호</th>
+                                <th>주문자</th>
+                                <th>주문자명</th>
+                                <th>상품명</th>
+                                <th>주문건수</th>
+                                <th>주문합계</th>
+                                <th>결제수단</th>
+                                <th>주문상태</th>
+                                <th>주문일</th>
+                                <th>배송</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="order, i:${pageResponseDTO.dtoList}">
+                                <td>
+                                    <button th:value="${order.oid}" th:onclick="'openOrderModal(' + ${order.oid} + ')'" class="btn detail-btn">
+                                        [[${order.oid}]]
+                                    </button>
+                                </td>
+                                <td>[[${order.Users_uid}]]</td>
+                                <td>[[${order.uname}]]</td>
+                                <td>[[${order.pname}]]</td>
+                                <td>[[${order.quantity}]]</td>
+                                <td>[[${order.order_total}]]</td>
+                                <td>[[${order.payment}]]</td>
+                                <td th:class="
+                                        ${order.order_status == '결제 완료'} ? 'green' :
+                                        (${order.order_status == '결제 대기'} ? 'light-green' :
+                                        (${order.order_status == '주문 취소'} ? 'red' : ''))">[[${order.order_status}]]</td>
+                                <td>[[${order.order_date}]]</td>
+                                <td th:switch="${order.order_status}">
+                                    <button type="button"
+                                            th:case="'결제 완료'"
+                                            th:onclick="'openDeliveryModal(' + ${order.oid} + ')'"
+                                            th:text="${order.delivery_num == null || order.delivery_num.trim().isEmpty() ? '배송정보입력' : '입력완료'}"
+                                            class="btn delivery-btn">
+                                        배송정보입력
+                                    </button>
+
+                                    <button type="button"
+                                            th:case="'결제 대기'"
+                                            th:onclick="'openDeliveryModal(' + ${order.oid} + ')'"
+                                            th:text="'배송정보입력'"
+                                            class="btn delivery-btn">
+                                        배송정보입력
+                                    </button>
+
+<!--                                    <button type="button"-->
+<!--                                            th:case="${order.order_status == '결제 대기'}"-->
+<!--                                            th:onclick="'openDeliveryModal(' + ${order.oid} + ')'"-->
+<!--                                            th:text="${order.delivery_num == null ? '배송정보입력' : '입력완료'}"-->
+<!--                                            class="btn delivery-btn">-->
+<!--                                        배송정보입력-->
+<!--                                    </button>-->
+
+                                    <span th:case="'주문 취소'">주문 취소</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(pageResponseDTO.dtoList)}">
+                                <td colspan="12" class="no-results">검색 결과가 없습니다.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="page" th:if="${pageResponseDTO.total > 0}">
+                        <th:block th:if="${pageResponseDTO.prev}">
+                            <a th:href="@{/admin/order/list(pg=${pageResponseDTO.start - 1})}" class="page-move">이전</a>
+                        </th:block>
+
+                        <th:block th:each="num:${#numbers.sequence(pageResponseDTO.start, pageResponseDTO.end)}">
+                            <a th:href="@{/admin/order/list(pg=${num})}"
+                               th:class="${num == pageResponseDTO.pg} ? 'currnt':'num'">[[${num}]]</a>
+                        </th:block>
+
+                        <th:block th:if="${pageResponseDTO.next}">
+                            <a th:href="@{/admin/order/list(pg=${pageResponseDTO.end+1})}"
+                               class="page-move">다음</a>
+                        </th:block>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<!-- 주문상세 모달 -->
+<div class="modal-overlay detail-modal">
+    <div class="container modal">
+        <div class="title">
+            <div class="order-num">
+                <h2>주문상세</h2>
+                <p>123456789</p>
+            </div>
+            <button class="X close-btn" onclick="closeModal()">
+                X
+            </button>
+        </div>
+        <div class="content">
+            <div class="order-detaile">
+                <h3>상품정보</h3>
+                <div class="order-table">
+                    <table>
+                        <tr>
+                            <th></th>
+                            <th>상품번호</th>
+                            <th>상품명</th>
+                            <th>판매자</th>
+                            <th>가격</th>
+                            <th>할인</th>
+                            <th>수량</th>
+                            <th>배송비</th>
+                            <th>결제금액</th>
+                        </tr>
+                        <tr>
+                            <td><img id="img_file_1" class="img_file_1" src="#" alt="이미지 미리보기"></td>
+                            <td class="pid">121212121</td>
+                            <td class="pname">000000</td>
+                            <td class="company">(주)상호명</td>
+                            <td class="price">24,000</td>
+                            <td class="discount">-1,200</td>
+                            <td class="quantity">3</td>
+                            <td class="delivery_free">0</td>
+                            <td class="order_total">68,400</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="detail">
+                    <table>
+                        <tr>
+                            <td>총 상품금액</td>
+                            <td class="total_price">107,000원</td>
+                        </tr>
+                        <tr>
+                            <td>총 할인금액</td>
+                            <td class="total_discount">-7,100원</td>
+                        </tr>
+                        <tr>
+                            <td>배송비</td>
+                            <td class="total_delivery_free">3,000원</td>
+                        </tr>
+                        <tr>
+                            <td>총 결제금액</td>
+                            <td class="red total_pay">102,900원</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="pay-detaile">
+                <h3>결제정보</h3>
+                <div class="pay-table">
+                    <table>
+                        <tr>
+                            <td>주문번호</td>
+                            <td class="oid">1234567894</td>
+                        </tr>
+                        <tr>
+                            <td>결제방법</td>
+                            <td class="payment">신용카드 / 1234 **** **** 4432</td>
+                        </tr>
+                        <tr>
+                            <td>주문자/연락처</td>
+                            <td class="uname-hp">김유신 / 010-1234-1234</td>
+                        </tr>
+                        <tr>
+                            <td>결제상태</td>
+                            <td class="green order_status">결제완료</td>
+                            <td>총 결제금액</td>
+                            <td class="red total_pay">102,900원</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="delivery-detaile">
+                <h3>배송정보</h3>
+                <div class="delivery-table">
+                    <table>
+                        <tr>
+                            <td>수취인</td>
+                            <td class="recipient">김유신</td>
+                        </tr>
+                        <tr>
+                            <td>연락처</td>
+                            <td class="hp">010-1234-1234</td>
+                        </tr>
+                        <tr>
+                            <td>배송지 주소</td>
+                            <td class="all-addr">부산시 진구 123-11 10층</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 배송입력 모달 -->
+<div class="modal-overlay delivery-modal">
+
+    <div class="container modal">
+        <div class="title">
+            <div class="order-num">
+                <h2>배송입력</h2>
+                <p></p>
+            </div>
+            <button class="X close-btn" onclick="closeModal()">
+                X
+            </button>
+        </div>
+        <form th:action="@{/admin/order/deliveryDetail}" method="post">
+            <div class="content">
+                <div class="form">
+                    <table>
+                        <tr>
+                            <td>주문번호</td>
+                            <td><input type="text" class="num" name="oid" readonly></td>
+                        </tr>
+                        <tr>
+                            <td>수령인</td>
+                            <td><input type="text" name="recipient" readonly></td>
+                        </tr>
+                        <tr>
+                            <td>우편번호</td>
+                            <td><input type="text" name="zip" readonly></td>
+                        </tr>
+                        <tr>
+                            <td>기본주소</td>
+                            <td><input type="text" class="addr1" name="addr1" readonly></td>
+                        </tr>
+                        <tr>
+                            <td>상세주소</td>
+                            <td><input type="text" class="addr2" name="addr2" readonly></td>
+                        </tr>
+                        <tr>
+                            <td>택배사</td>
+                            <td>
+                                <select name="delivery_company">
+                                    <option value="로젠택배">로젠택배</option>
+                                    <option value="한진택배">한진택배</option>
+                                    <option value="우체국">우체국</option>
+                                    <option value="CJ대한통운">CJ대한통운</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>운송장 번호</td>
+                            <td><input type="text" name="delivery_num" class="dlivery-num"
+                                       placeholder="발급받은 택배사 송장 번호 입력"></td>
+                        </tr>
+                        <tr>
+                            <td>기타</td>
+                            <td><input type="text" name="other" class="others" placeholder="기타 정보 입력" readonly></td>
+                        </tr>
+                    </table>
+
+                </div>
+            </div>
+            <div class="button">
+                <button type="submit" class="register">등록하기</button>
+            </div>
+        </form>
+    </div>
+</div>
+<th:block th:include="/common/_admin_footer"/>
+</body>
+</html>

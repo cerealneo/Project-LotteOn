@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/notice/list.css}">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_header.css}">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_footer.css}">
+
+    <!-- Font Awesome CDN -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+    <script src="@{/js/modal.js}"></script>
+
+    <style>
+        a {
+            color: inherit; /* 부모 요소의 색상으로 설정 */
+            text-decoration: none; /* 밑줄 제거 */
+        }
+    </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            $('.hover').click(function () {
+                $(this).closest('li').toggleClass('active');
+            });
+
+            $(document).ready(function () {
+                $('#checkAll').click(function () {
+                    $('input[name="ids"]').prop('checked', this.checked);
+                });
+            });
+        });
+    </script>
+</head>
+
+<body>
+<th:block th:include="/common/_admin_header"/>
+<main>
+    <div class="main-wrapper">
+        <th:block th:include="/common/_admin_aside"/>
+
+        <div class="main">
+            <div class="setting">
+                <h1>공지사항 목록</h1>
+                <ul>
+                    <li><a th:href="@{/admin/index}">HOME ></a></li>
+                    <li><a th:href="@{/admin/cs/notice/list}">고객센터>&</a></li>
+                    <li><a th:href="@{/admin/cs/notice/list}"><span>공지사항 </span></a></li>
+                </ul>
+            </div>
+            <div class="line"></div>
+            <div class="container">
+                <form th:action="@{/admin/cs/notice/list}" method="get">
+                    <select class="notice" name="type" id="noticenum" style="margin-top: 12px; margin-left: 5px; margin-bottom: 15px;" onchange="this.form.submit()">
+                        <option>선택</option>
+                        <option th:value="전체" th:selected="${param.type} == '전체'">전체</option>
+                        <option th:value="고객서비스" th:selected="${param.type} == '고객서비스'">고객서비스</option>
+                        <option th:value="안전거래" th:selected="${param.type} == '안전거래'">안전거래</option>
+                        <option th:value="위해상품" th:selected="${param.type} == '위해상품'">위해상품</option>
+                        <option th:value="이벤트당첨" th:selected="${param.type} == '이벤트당첨'">이벤트당첨</option>
+                    </select>
+
+                </form>
+
+
+                <div>
+                    <form th:action="@{/admin/cs/notice/deleteSelected}" method="post" id="deleteForm">
+                        <table>
+                            <tr>
+                                <th><input type="checkbox" id="checkAll"></th>
+                                <th>번호</th>
+                                <th>유형</th>
+                                <th>제목</th>
+                                <th>조회</th>
+                                <th>날짜</th>
+                                <th>관리</th>
+                            </tr>
+                            <tr th:each="notice : ${noticeList}">
+                                <td><input type="checkbox" name="ids" th:value="${notice.noticeId}"></td>
+                                <td th:text="${notice.noticeId}"></td>
+                                <td th:text="${notice.noticeType}"></td>
+                                <td><a th:href="@{/admin/cs/notice/view(id=${notice.noticeId})}"
+                                       th:text="${notice.title}">제목</a></td>
+                                <td th:text="${notice.hits}"></td>
+                                <td th:text="${#temporals.format(notice.uploadAt,'yy.MM.dd')}"></td>
+                                <td>
+                                    <a th:href="@{'/admin/cs/notice/delete/' + ${notice.noticeId}}">[삭제]</a><br>
+                                    <a th:href="@{'/admin/cs/notice/modify?id=' + ${notice.noticeId}}">[수정]</a>
+                                </td>
+                            </tr>
+
+                        </table>
+                        <div class="notice-bottom">
+                            <button class="btn" type="submit">선택삭제</button>
+                            <a th:href="@{/admin/cs/notice/write}" class="btn2">작성하기</a>
+                        </div>
+                    </form>
+                    <div class="pagination">
+                        <a th:if="${page.hasPrevious()}"
+                           th:href="@{/admin/cs/notice/list(page=${page.number - 1})}">이전</a>
+
+                        <span th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+                                <a th:href="@{/admin/cs/notice/list(page=${i})}"
+                                   th:text="${i + 1}"
+                                   th:classappend="${page.number == i} ? 'active'">1</a>
+                            </span>
+
+                        <a th:if="${page.hasNext()}"
+                           th:href="@{/admin/cs/notice/list(page=${page.number + 1})}">다음</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:include="/common/_admin_footer"/>
+</body>
+
+</html>

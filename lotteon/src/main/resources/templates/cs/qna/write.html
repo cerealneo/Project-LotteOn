@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+            href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+            rel="stylesheet">
+    <link rel="stylesheet" href="/css/common/_header.css">
+    <link rel="stylesheet" href="/css/common/_footer.css">
+    <link rel="stylesheet" href="/css/cs/qna/write.css" />
+    <link rel="stylesheet" href="https://unpkg.com/swiper/swiper-bundle.min.css" />
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+    <script src="https://unpkg.com/swiper/swiper-bundle.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const bar = document.querySelector('.bar');
+            const barcate = document.querySelector('.bar-cate');
+            const fullview = document.querySelector('.full-view');
+            const fullmenu = document.querySelector('.full-menu');
+            const all = document.getElementsByClassName('all')[0];
+            const rank = document.querySelector('.rank');
+            const ranknav = document.getElementById('rank-nav');
+
+            rank.addEventListener('click', () => {
+                ranknav.classList.toggle('rank-show');
+            });
+
+            rank.addEventListener('mouseleave', () => {
+                ranknav.classList.remove('rank-show');
+            });
+
+            bar.addEventListener('click', () => {
+                barcate.classList.toggle('show');
+            });
+
+            bar.addEventListener('mouseleave', () => {
+                barcate.classList.remove('show');
+            });
+
+            fullview.addEventListener('click', () => {
+                fullmenu.classList.toggle('menu');
+            });
+
+            all.addEventListener('mouseleave', () => {
+                fullmenu.classList.remove('menu');
+            });
+
+            const categoryMap = {
+                "회원": ["가입", "탈퇴", "회원정보", "로그인"],
+                "쿠폰/혜택/이벤트": ["쿠폰/할인혜택", "포인트", "제휴", "이벤트"],
+                "주문/결제": ["상품", "결제", "구매내역", "영수증/증빙"],
+                "배송": ["배송상태/기간", "배송정보확인/변경", "해외배송", "당일배송", "해외직구"],
+                "취소/반품/교환": ["반품신청/철회", "반품정보확인/변경", "교환 AS신청/철회", "교환정보확인/변경", "취소신청/철회", "취소확인/환불정보"],
+                "여행/숙박/항공": ["여행/숙박", "항공"],
+                "안전거래": ["서비스 이용규칙 위반", "지식재산권침해", "법령 및 정책위반 상품", "게시물 정책위반", "직거래/외부거래유도", "표시광고", "청소년 위해상품/이미지"]
+            };
+
+            const primary = document.getElementById('primary');
+            const secondary = document.getElementById('secondary');
+
+            primary.addEventListener('change', function () {
+                const selected = primary.value;
+                const subOptions = categoryMap[selected] || [];
+                secondary.innerHTML = '<option hidden selected>  ▼ 2차 선택</option>';
+
+                subOptions.forEach(function (opt) {
+                    const option = document.createElement('option');
+                    option.value = opt;
+                    option.textContent = opt;
+                    secondary.appendChild(option);
+                });
+            });
+
+            const register = document.getElementById('register');
+
+            register.addEventListener("click", function (e) {
+                const primaryValue = document.getElementById('primary').value.trim();
+                const secondaryValue = document.getElementById('secondary').value.trim();
+
+                // 1차 또는 2차 선택이 안 된 경우
+                if (primaryValue === "" || primaryValue === "▼ 1차 선택") {
+                    alert('1차 유형을 선택해주세요.');
+                    e.preventDefault();
+                } else if (secondaryValue === "" || secondaryValue === "▼ 2차 선택") {
+                    alert('2차 유형을 선택해주세요.');
+                    e.preventDefault();
+                } else {
+                    return true;
+                }
+            });
+
+
+        });
+    </script>
+</head>
+
+<body>
+<div id="wrapper">
+    <th:block th:include="/common/_header"/>
+
+    <main>
+
+        <div class="notice-wrapper">
+            <div class="notice-path">
+                <span>홈</span> &gt; <strong>문의하기</strong>
+            </div>
+
+            <div class="cs-container">
+                <th:block th:include="/common/_cs_qna_aside.html"/>
+
+                <section class="cs-content">
+                    <h3 class="cs-title">문의하기</h3>
+                    <p class="cs-desc">궁금하신 내용을 남겨주시면 신속히 답변드리겠습니다.</p>
+
+                    <form action="/qna/write" method="post">
+                        <!-- userUid 값을 동적으로 전달하는 숨은 필드 수정 -->
+                        <input type="hidden" name="uid" th:value="${uid}" />
+                        <!-- name="userUid" 로 수정 완료 -->
+
+                        <table class="qna-write-table">
+                            <tr>
+                                <th>문의유형</th>
+                                <td>
+                                    <select id="primary" name="qnaType1">
+                                        <option hidden selected>  ▼ 1차 선택</option>
+                                        <option value="회원">회원</option>
+                                        <option value="쿠폰/혜택/이벤트">쿠폰/혜택/이벤트</option>
+                                        <option value="주문/결제">주문/결제</option>
+                                        <option value="배송">배송</option>
+                                        <option value="취소/반품/교환">취소/반품/교환</option>
+                                        <option value="여행/숙박/항공">여행/숙박/항공</option>
+                                        <option value="안전거래">안전거래</option>
+                                    </select>
+
+                                    <select id="secondary" name="qnaType2">
+                                        <option hidden selected>  ▼ 2차 선택</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>제목</th>
+                                <td><input type="text" name="title" placeholder="제목을 입력합니다." required /></td>
+                            </tr>
+                            <tr>
+                                <th>내용</th>
+                                <td><textarea name="content" placeholder="내용을 입력합니다." rows="8" required></textarea></td>
+                            </tr>
+                        </table>
+
+                        <div class="qna-write-button">
+                            <button type="button" onclick="history.back()">취소하기</button>
+                            <button id="register" type="submit">등록하기</button>
+                        </div>
+                    </form>
+
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:include="/common/_footer"/>
+</div>
+</body>
+
+</html>

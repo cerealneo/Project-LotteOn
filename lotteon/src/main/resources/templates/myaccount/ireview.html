@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="stylesheet" href="/css/common/_header.css" />
+    <link rel="stylesheet" href="/css/common/_footer.css" />
+    <link rel="stylesheet" href="/css/myaccount/ireview.css" />
+</head>
+<body>
+    <th:block th:include="/common/_header"/>
+    <main>
+        <th:block th:include="/common/_myaccount_top"/>
+    <div class="main_container">
+        <th:block th:include="/common/_myaccount_sied"/>
+          <div class="content">
+              <div class="banner">
+                  <div class="main-top-banner" th:if="${main1Banner != null}">
+                      <a th:href="${main1Banner.link}">
+                          <img th:src="${main1Banner.imageUrl}" th:alt="${main1Banner.bannerName}"/>
+                      </a>
+                  </div>
+              </div>
+              <div class="section">
+                <div class="section-header">
+                <h2>나의리뷰</h2>
+                </div>
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>번호</th>
+                      <th>상품명</th>
+                      <th>내용</th>
+                      <th>평점</th>
+                      <th>작성일</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>1</td>
+                      <td>상품번호 / 상품명</td>
+                      <td>배송이 빠릅니다. 잘 사용하겠습니다.</td>
+                      <td class="rating">★★★★☆</td>
+                      <td>2022-12-10</td>
+                    </tr>
+                    <tr>
+                      <td>2</td>
+                      <td>상품번호 / 상품명</td>
+                      <td>배송이 빠릅니다. 잘 사용하겠습니다.</td>
+                      <td class="rating">★★★★☆</td>
+                      <td>2022-12-07</td>
+                    </tr>
+                    <tr>
+                      <td>3</td>
+                      <td>상품번호 / 상품명</td>
+                      <td>배송이 빠릅니다. 잘 사용하겠습니다.</td>
+                      <td class="rating">★★★★☆</td>
+                      <td>2022-12-06</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pagination">
+                <button>&lt; 이전</button>
+                <button>1</button>
+                <button>2</button>
+                <button>3</button>
+                <button>4</button>
+                <button>5</button>
+                <button>다음 &gt;</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </main>
+
+    <th:block th:include="/common/_footer"/>
+
+    <div class="modal-overlay" id="modalOverlay">
+      <div class="modal">
+        <iframe id="modalFrame"></iframe>
+      </div>
+    </div>
+
+    <script src="/js/modal.js"></script>
+    <script src="/js/head.js"></script>
+
+  </body>
+  </html>

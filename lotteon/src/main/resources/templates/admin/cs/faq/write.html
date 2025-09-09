@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/faq/write.css}">
+    <link rel="stylesheet" href="https://unpkg.com/swiper/swiper-bundle.min.css"/>
+    <!-- Font Awesome CDN -->
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            $('.hover').click(function (e) {
+                $(this).parent().toggleClass('active');
+            })
+
+
+        });
+
+        function updateSubCategory() {
+            const mainCategory = document.getElementById('qndnum').value;  // 1차유형
+            const subCategory = document.getElementById('qnanum2');  // 2차유형
+
+            let options = [];
+
+            if (mainCategory === '회원') {
+                options = ['가입', '탈퇴', '회원정보', '로그인'];
+            } else if (mainCategory === '쿠폰/혜택/이벤트') {
+                options = ['쿠폰/할인혜택', '포인트', '제휴', '이벤트'];
+            } else if (mainCategory === '주문/결제') {
+                options = ['상품', '결제', '구매내역', '영수증/증빙'];
+            } else if (mainCategory === '배송') {
+                options = ['배송상태/기간', '배송정보확인/변경', '해외배송', '당일배송','해외직구'];
+            } else if (mainCategory === '취소/반품/교환') {
+                options = ['반품신청/철회', '반품정보확인/변경', '교환 AS신청/철회', '교환정보확인/변경','취소신청/철회','취소확인/환불정보'];
+            } else if (mainCategory === '여행/숙박/항공') {
+                options = ['여행/숙박', '항공'];
+            } else if (mainCategory === '안전거래'){
+                options = ['서비스 이용규칙 위반', '지식재산권침해', '게시물 정책위반', '직거래/외부거래유도','표시광고','청소년 위해상품/이미지'];
+            }
+
+            // 기존 옵션 삭제
+            subCategory.innerHTML = '';
+
+            // 기본 옵션 추가
+            const defaultOption = document.createElement('option');
+            defaultOption.text = '2차 선택';
+            subCategory.appendChild(defaultOption);
+
+            // 선택된 1차유형에 맞는 2차유형 옵션 추가
+            options.forEach(function (option) {
+                const newOption = document.createElement('option');
+                newOption.value = option;
+                newOption.text = option;
+                subCategory.appendChild(newOption);
+            });
+        }
+    </script>
+</head>
+
+<body>
+<th:block th:include="/common/_admin_header"/>
+<main>
+    <div class="main-wrapper">
+        <th:block th:include="/common/_admin_aside"/>
+
+        <div class="main">
+            <div class="setting">
+                <h1>자주하는질문 작성</h1>
+                <ul>
+                    <li><a th:href="@{/admin/index}">HOME &nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/cs/notice/list}">고객센터 &nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/cs/faq/write}"><span>자주하는질문 &nbsp;</span></a></li>
+                </ul>
+            </div>
+            <div class="line"></div>
+            <div class="container">
+                <form th:action="@{/admin/cs/faq/write}" method="post">
+                    <table>
+                        <tr>
+                            <td>유형</td>
+                            <td>
+                                <form class="category-form">
+                                    <div class="select-wrapper">
+                                        <label for="qndnum"></label>
+                                        <select id="qndnum" name="type1" onchange="updateSubCategory()"
+                                                style="padding: 8px;">
+                                            <option value="회원">회원</option>
+                                            <option value="쿠폰/혜택/이벤트">쿠폰/혜택/이벤트</option>
+                                            <option value="주문/결제">주문/결제</option>
+                                            <option value="배송">배송</option>
+                                            <option value="취소/반품/교환">취소/반품/교환</option>
+                                            <option value="여행/숙박/항공">여행/숙박/항공</option>
+                                            <option value="안전거래">안전거래</option>
+                                        </select>
+
+                                        <label for="qnanum2"></label>
+                                        <select id="qnanum2" name="type2" style="padding: 8px; margin-left: 10px;">
+                                            <option value="">2차 선택</option>
+                                        </select>
+                                    </div>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>제목</td>
+                            <td>
+                                <input type="text" name="title" placeholder="제목을 입력합니다." class="input-box">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>내용</td>
+                            <td>
+                                <input type="text" name="content" placeholder="내용을 입력합니다." class="input-box content-box">
+                            </td>
+                        </tr>
+                    </table>
+                    <div class="but">
+                        <button type="button" onclick="history.back()">취소하기</button>
+                        <button type="submit">등록하기</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:include="/common/_admin_footer"/>
+</body>
+
+</html>

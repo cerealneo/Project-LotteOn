@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/common/_header.css">
+    <link rel="stylesheet" href="/css/common/_footer.css">
+    <link rel="stylesheet" href="/css/common/_main_aside.css">
+    <link rel="stylesheet" href="/css/product/order.css" />
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const bar = document.querySelector('.bar');
+            const barcate = document.querySelector('.bar-cate');
+            const fullview = document.querySelector('.full-view');
+            const fullmenu = document.querySelector('.full-menu');
+            const all = document.getElementsByClassName('all')[0];
+            const rank = document.querySelector('.rank');
+            const ranknav = document.getElementById('rank-nav');
+
+            rank.addEventListener('click', () => {
+                ranknav.classList.toggle('rank-show');
+            });
+
+            rank.addEventListener('mouseleave', () => {
+                ranknav.classList.remove('rank-show');
+            });
+            /*
+            const rankitem = document.getElementsByClassName('rank-item')[0];
+            let currentIndex = 0;
+            */
+
+            bar.addEventListener('click', () => {
+                barcate.classList.toggle('show');
+            });
+
+            bar.addEventListener('mouseleave', () => {
+                barcate.classList.remove('show');
+            });
+
+            fullview.addEventListener('click', () => {
+                fullmenu.classList.toggle('menu');
+            });
+
+            all.addEventListener('mouseleave', () => {
+                fullmenu.classList.remove('menu');
+            });
+
+            /*
+            function showNextItem() {
+                currentIndex = (currentIndex + 1) % rankitem.length;
+                ranklist.style.transform = `translateY(-${currentIndex * 100}%)`;
+            }
+
+            setInterval(showNextItem, 3000);
+            */
+
+            const selectAll = document.getElementById("select-all");
+
+            selectAll.addEventListener("change", function () {
+                const checkboxes = document.querySelectorAll(".item-check");
+                checkboxes.forEach(chk => {
+                    chk.checked = selectAll.checked;
+                });
+                updateSummary();
+            });
+
+            // 개별 체크박스 상태에 따라 전체 선택 체크 여부 제어
+            const updateSelectAllState = () => {
+                const checkboxes = document.querySelectorAll(".item-check");
+                const checked = document.querySelectorAll(".item-check:checked");
+                selectAll.checked = checkboxes.length === checked.length;
+            };
+
+            document.querySelectorAll(".item-check").forEach(chk => {
+                chk.addEventListener("change", () => {
+                    updateSelectAllState();
+                    updateSummary();
+                });
+            });
+
+        });
+    </script>
+</head>
+
+<body>
+    <div id="wrapper">
+        <th:block th:include="/common/_header"/>
+
+        <main>
+            <article class="content">
+                <th:block th:include="/common/_main_aside"/>
+
+                <section class="main-content">
+                    <div class="breadcrumb">HOME > 장바구니 > 주문하기</div>
+                    <h2 class="product-title">주문하기</h2>
+
+                    <div class="cart-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" id="select-all"></th>
+                                    <th>상품명</th>
+                                    <th>수량</th>
+                                    <th>판매가</th>
+                                    <th>할인</th>
+                                    <th>포인트</th>
+                                    <th>배송비</th>
+                                    <th>총합</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><input type="checkbox" class="item-check"></td>
+                                    <td class="product-name">
+                                        <img src="/images/product/market_item1.jpg" alt="상품 이미지" />
+                                        <div class="pro_name">
+                                            <p class="p-title">상품명</p>
+                                            <p class="p-desc">상품설명</p>
+                                        </div>
+                                    </td>
+                                    <td>1</td>
+                                    <td>27,000</td>
+                                    <td>5%</td>
+                                    <td>270</td>
+                                    <td>무료배송</td>
+                                    <td class="total-price">25,650</td>
+                                </tr>
+                                <tr>
+                                    <td><input type="checkbox" class="item-check"></td>
+                                    <td class="product-name">
+                                        <img src="/images/product/market_item1.jpg" alt="상품 이미지" />
+                                        <div class="pro_name">
+                                            <p class="p-title">상품명</p>
+                                            <p class="p-desc">상품설명</p>
+                                        </div>
+                                    </td>
+                                    <td>1</td>
+                                    <td>27,000</td>
+                                    <td>5%</td>
+                                    <td>270</td>
+                                    <td>무료배송</td>
+                                    <td class="total-price">25,650</td>
+                                </tr>
+                                <tr>
+                                    <td><input type="checkbox" class="item-check"></td>
+                                    <td class="product-name">
+                                        <img src="/images/product/market_item1.jpg" alt="상품 이미지" />
+                                        <div class="pro_name">
+                                            <p class="p-title">상품명</p>
+                                            <p class="p-desc">상품설명</p>
+                                        </div>
+                                    </td>
+                                    <td>1</td>
+                                    <td>27,000</td>
+                                    <td>5%</td>
+                                    <td>270</td>
+                                    <td>무료배송</td>
+                                    <td class="total-price">25,650</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="order-container">
+                        <section class="order-left">
+                            <div class="delivery-info">
+                                <h4>배송정보</h4>
+
+                                <div class="form-line">
+                                    <label for="name">수령자</label>
+                                    <input type="text" id="name">
+                                </div>
+
+                                <div class="form-line">
+                                    <label for="phone">휴대폰</label>
+                                    <input type="text" id="phone">
+                                </div>
+
+                                <div class="form-line">
+                                    <label for="zipcode">우편번호</label>
+                                    <input type="text" id="zipcode">
+                                    <button type="button">검색</button>
+                                </div>
+
+                                <div class="form-line">
+                                    <label for="address1">기본주소</label>
+                                    <input type="text" id="address1" name="address1" class="address-input">
+                                </div>
+
+                                <div class="form-line">
+                                    <label for="address2">상세주소</label>
+                                    <input type="text" id="address2" name="address2" class="address-input">
+                                </div>
+
+                                <div class="form-line">
+                                    <label for="etc">기타</label>
+                                    <textarea id="etc" name="etc" class="etc-textarea"
+                                        placeholder="기타 사항 입력"></textarea>
+                                </div>
+                            </div>
+
+
+                            <div class="point-coupon">
+                                <h4>할인정보</h4>
+
+                                <div class="form-line">
+                                    <label for="point">현재포인트 :</label>
+                                    <span class="bold">7200점</span>
+                                    <input type="text" id="point" name="point">
+                                    <button type="button">사용하기</button>
+                                </div>
+                                <div class="point-hint">포인트 5,000점 이상이면 현금처럼 사용가능</div>
+
+                                <div class="form-line">
+                                    <label for="coupon">쿠폰적용</label>
+                                    <select id="coupon">
+                                        <option>쿠폰 선택</option>
+                                        <option>10% 할인 쿠폰</option>
+                                    </select>
+                                    <button type="button">사용하기</button>
+                                </div>
+                            </div>
+
+
+                            <div class="payment-method">
+                                <h4>결제방법</h4>
+                                <div class="methods">
+                                    <label><input type="radio" name="pay" checked> 신용카드</label>
+                                    <label><input type="radio" name="pay"> 체크카드</label>
+                                    <label><input type="radio" name="pay"> 계좌이체</label>
+                                    <label><input type="radio" name="pay"> 휴대폰결제</label>
+                                    <label><input type="radio" name="pay"> 무통장입금</label>
+                                    <label><input type="radio" name="pay"> 카카오페이 <img src="/images/kakaopay_mid.png"
+                                            alt="카카오페이" class="pay-icon"></label>
+                                </div>
+                            </div>
+                        </section>
+
+                        <div class="cart-summary">
+                            <h4>최종결제정보</h4>
+                            <ul>
+                                <li><span>상품수</span><span>1</span></li>
+                                <li><span>상품금액</span><span>27,000</span></li>
+                                <li><span>할인금액</span><span>-1,350</span></li>
+                                <li><span>배송비</span><span>0</span></li>
+                                <li><span>할인</span><span>-1,000</span></li>
+                                <li><span>전체주문금액</span><span class="total">25,650</span></li>
+                                <li><span>적립 포인트</span><span>270</span></li>
+                            </ul>
+                            <button class="order-btn">주문하기</button>
+                        </div>
+                    </div>
+                </section>
+            </article>
+        </main>
+
+        <th:block th:include="/common/_footer"/>
+    </div>
+</body>
+
+</html>

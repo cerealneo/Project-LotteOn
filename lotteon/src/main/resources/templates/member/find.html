@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+            href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+            rel="stylesheet">
+    <link rel="stylesheet" href="/css/common/_header.css">
+    <link rel="stylesheet" href="/css/common/_footer.css">
+    <link rel="stylesheet" href="/css/member/find.css" />
+    <link rel="stylesheet" href="https://unpkg.com/swiper/swiper-bundle.min.css" />
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+    <script src="https://unpkg.com/swiper/swiper-bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const bar = document.querySelector('.bar');
+            const barcate = document.querySelector('.bar-cate');
+            const fullview = document.querySelector('.full-view');
+            const fullmenu = document.querySelector('.full-menu');
+            const all = document.getElementsByClassName('all')[0];
+            const rank = document.querySelector('.rank');
+            const ranknav = document.getElementById('rank-nav');
+
+            rank.addEventListener('click', () => {
+                ranknav.classList.toggle('rank-show');
+            });
+
+            rank.addEventListener('mouseleave', () => {
+                ranknav.classList.remove('rank-show');
+            });
+            /*
+            const rankitem = document.getElementsByClassName('rank-item')[0];
+            let currentIndex = 0;
+            */
+
+            bar.addEventListener('click', () => {
+                barcate.classList.toggle('show');
+            });
+
+            bar.addEventListener('mouseleave', () => {
+                barcate.classList.remove('show');
+            });
+
+            fullview.addEventListener('click', () => {
+                fullmenu.classList.toggle('menu');
+            });
+
+            all.addEventListener('mouseleave', () => {
+                fullmenu.classList.remove('menu');
+            });
+
+            /*
+            function showNextItem() {
+                currentIndex = (currentIndex + 1) % rankitem.length;
+                ranklist.style.transform = `translateY(-${currentIndex * 100}%)`;
+            }
+
+            setInterval(showNextItem, 3000);
+            */
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+
+                    const target = tab.dataset.tab;
+
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                    });
+
+                    const targetContent = document.querySelector(`.${target}-tab`);
+                    targetContent.classList.add('active');
+                });
+            });
+
+        });
+    </script>
+    <script>
+        document.querySelector('.id-tab .submit-btn button').addEventListener('click', async function() {
+            const name = document.getElementById('id-name').value;
+            const email = document.getElementById('id-phone').value;
+
+            const response = await fetch('/member/find/id', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: `name=${name}&email=${email}`
+            });
+
+            const data = await response.json();
+            if (data.status === 'success') {
+                alert(`회원님의 아이디는 ${data.id} 입니다.`);
+            } else {
+                alert(data.message);
+            }
+        });
+    </script>
+
+</head>
+
+<body>
+<div id="wrapper">
+    <th:block th:include="/common/_header"/>
+
+    <main>
+        <article class="find-wrapper">
+            <h2>아이디/비밀번호 찾기</h2>
+
+            <div class="tab-menu">
+                <button class="tab active" data-tab="id">아이디 찾기</button>
+                <button class="tab" data-tab="pw">비밀번호 찾기</button>
+            </div>
+
+            <div class="tab-content id-tab active">
+                <form action="/member/resultid" method="post" id="findIdForm">
+                    <div class="form-group">
+                        <label for="id-name">이름</label>
+                        <input type="text" id="id-name" name="uname" placeholder="이름을 입력해 주세요" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id-phone">이메일</label>
+                        <input type="email" id="id-phone" name="email" placeholder="이메일을 입력해 주세요" required />
+                        <button type="button" id="btnSendIdCode" style="margin-top: 10px; width:100px; height: 35px;">인증번호 요청</button>
+
+                        <div class="auth-id" style="display: none; margin-top: 10px;">
+                            <input type="text" name="authCodeId" style="width: 150px; height: 8px;" placeholder="인증번호 입력">
+                            <button type="button" id="btnVerifyIdCode" style="margin-top: 10px; width:100px; height: 35px;">인증 확인</button>
+                            <span class="emailIdResult" style="display: block; margin-top: 5px; font-size: 13px;"></span>
+                        </div>
+                    </div>
+
+                    <div class="submit-btn">
+                        <button type="submit">확인</button>
+                    </div>
+                    <div class="submit-btn">
+                        <div class="submit-btn">
+                            <button type="button" onclick="location.href='/member/login'" style="margin-top: -15px; background-color:darkgray;">취소</button>
+                        </div>
+                    </div>
+                </form>
+
+                <p class="note">· 소셜 간편회원은 비밀번호 설정이 제공되지 않습니다. <br> 각 소셜 서비스를 통해 확인 부탁드립니다.</p>
+            </div>
+
+            <div class="tab-content pw-tab">
+                <form action="/member/updatepw" method="post" id="findIdForms">
+                    <div class="form-group">
+                        <label for="pw-id">아이디</label>
+                        <input type="text" id="pw-id" name="uid" placeholder="아이디를 입력해 주세요" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pw-phone">이메일</label>
+                        <input type="email" id="pw-phone" name="email" placeholder="이메일을 입력해 주세요" required />
+                        <button type="button" id="btnSendPwCode" style="margin-top: 10px; width:100px; height: 35px;">인증번호 요청</button>
+
+                        <div class="auth-pw" style="display: none; margin-top: 10px;">
+                            <input type="text" name="authCodePw" style="width: 150px; height: 8px;" placeholder="인증번호 입력" />
+                            <button type="button" id="btnVerifyPwCode" style="margin-top: 10px; width:100px; height: 35px;">인증 확인</button>
+                            <span class="emailPwResult" style="display: block; margin-top: 5px; font-size: 13px;"></span>
+                        </div>
+                    </div>
+
+                    <div class="submit-btn">
+                        <button type="submit">확인</button>
+                    </div>
+                    <div class="submit-btn">
+                        <button type="button" onclick="location.href='/member/login'" style="margin-top: -15px; background-color:darkgray;">취소</button>
+                    </div>
+                </form>
+
+                <p class="note">· 소셜 간편회원은 비밀번호 설정이 제공되지 않습니다. <br> 각 소셜 서비스를 통해 확인 부탁드립니다.</p>
+
+            </div>
+        </article>
+
+    </main>
+
+    <th:block th:include="/common/_footer"/>
+</div>
+
+<script>
+    let isIdEmailOk = false;
+
+    document.getElementById('btnSendIdCode').addEventListener('click', async function () {
+        const emailInput = document.getElementById('id-phone');
+        const email = emailInput.value;
+        const reEmail = /^[0-9a-zA-Z]([-_.]?[0-9a-zA-Z])*@[0-9a-zA-Z]([-_.]?[0-9a-zA-Z])*\.[a-zA-Z]{2,3}$/;
+        const resultSpan = document.querySelector('.emailIdResult');
+        const authCodeContainer = document.querySelector('.auth-id');
+
+        if (!reEmail.test(email)) {
+            alert("올바른 이메일 형식을 입력해 주세요.");
+            return;
+        }
+
+        const response = await fetch(`/user/email/find/${email}`);
+        const data = await response.json();
+
+        if (data.count > 0) {
+            authCodeContainer.style.display = 'block';
+            resultSpan.innerText = '인증번호가 발송되었습니다.';
+            resultSpan.style.color = 'green';
+        } else {
+            resultSpan.innerText = '해당 이메일로 가입된 계정이 없습니다.';
+            resultSpan.style.color = 'red';
+            authCodeContainer.style.display = 'none'; // 인증 코드 입력란 숨김
+        }
+    });
+
+    document.getElementById('btnVerifyIdCode').addEventListener('click', async function () {
+        const code = document.querySelector('input[name="authCodeId"]').value;
+        const resultSpan = document.querySelector('.emailIdResult');
+
+        const response = await fetch('/user/email/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ authCode: code })
+        });
+
+        const data = await response.json();
+
+        if (data) {
+            resultSpan.innerText = '이메일 인증이 완료되었습니다.';
+            resultSpan.style.color = 'green';
+            isIdEmailOk = true;
+        } else {
+            resultSpan.innerText = '인증번호가 틀렸습니다.';
+            resultSpan.style.color = 'red';
+            isIdEmailOk = false;
+        }
+    });
+
+    // 폼 제출 시 인증 여부 확인
+    document.getElementById('findIdForm').addEventListener('submit', function (e) {
+        if (!isIdEmailOk) {
+            e.preventDefault();
+            alert('이메일 인증을 완료해 주세요.');
+        }
+    });
+</script>
+<script>
+    let pwEmailVerified = false;
+
+    // 이메일 인증번호 요청
+    document.getElementById('btnSendPwCode').addEventListener('click', async function () {
+        const email = document.getElementById('pw-phone').value;
+        const reEmail = /^[0-9a-zA-Z]([-_.]?[0-9a-zA-Z])*@[0-9a-zA-Z]([-_.]?[0-9a-zA-Z])*\.[a-zA-Z]{2,3}$/;
+
+        if (!reEmail.test(email)) {
+            alert("올바른 이메일 형식을 입력해 주세요.");
+            return;
+        }
+
+        const res = await fetch(`/user/email/find/${email}`);
+        const data = await res.json();
+
+        if (data.count > 0) {
+            document.querySelector('.auth-pw').style.display = 'block';
+            alert("인증번호가 이메일로 발송되었습니다.");
+        } else {
+            alert("해당 이메일로 가입된 계정이 없습니다.");
+        }
+    });
+
+    // 인증번호 확인
+    document.getElementById('btnVerifyPwCode').addEventListener('click', async function () {
+        const code = document.querySelector('input[name="authCodePw"]').value;
+        const resultSpan = document.querySelector('.emailPwResult');
+
+        const res = await fetch('/user/email/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ authCode: code })
+        });
+
+        const data = await res.json();
+
+        if (data === true) {
+            resultSpan.textContent = '인증 성공!';
+            resultSpan.style.color = 'green';
+            pwEmailVerified = true;
+        } else {
+            resultSpan.textContent = '인증번호가 일치하지 않습니다.';
+            resultSpan.style.color = 'red';
+            pwEmailVerified = false;
+        }
+    });
+
+    // "확인" 버튼 클릭 시 유효성 검사 + 서버 요청 → updatepw 이동
+    document.getElementById('findIdForms').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        if (!pwEmailVerified) {
+            alert("이메일 인증을 완료해 주세요.");
+            return;
+        }
+
+        const uid = document.getElementById('pw-id').value;
+        const email = document.getElementById('pw-phone').value;
+
+        try {
+            const response = await fetch('/user/email/find-pw', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ uid, email })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                alert("인증되었습니다. 비밀번호 변경 페이지로 이동합니다.");
+                window.location.href = '/member/updatepw';
+            } else {
+                alert(data.message || "사용자 정보를 확인할 수 없습니다.");
+            }
+        } catch (error) {
+            console.error(error);
+            alert("서버 오류가 발생했습니다.");
+        }
+    });
+
+</script>
+
+
+
+</body>
+
+</html>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.co.lotteon.dao.MemberMapper">
+
+    <!-- INSERT한 데이터의 no값을 반환받기 위해 useGeneratedKeys, keyProperty 속성 선언, no = PK -->
+
+    <select id="selectPoint" resultType="kr.co.lotteon.dto.PointDTO">
+        SELECT
+        p.*,
+        u.uid,
+        u.uname
+        FROM point p JOIN Users u ON p.uid = u.uid;
+    </select>
+
+    <!-- 여러 개의 point_id를 받아서 삭제하는 쿼리 -->
+    <delete id="deletePoint">
+        DELETE FROM point
+        WHERE point_id IN
+        <foreach collection="point_id" item="point_id" open="(" separator="," close=")">
+            #{point_id}
+        </foreach>
+    </delete>
+
+
+</mapper>

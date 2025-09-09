@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gothic+A1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nanum+Gothic&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_header.css}">
+    <link rel="stylesheet" th:href="@{/css/common/_admin_footer.css}">
+    <link rel="stylesheet" th:href="@{/css/admin/config/category.css}">
+    <!-- js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <title th:text="${siteConfig.siteTitle} + ' - ' + ${siteConfig.siteSubtitle}">기본 제목</title>
+    <link rel="icon" th:href="@{'/uploads/' + ${logo.favicon}}" type="image/x-icon">
+</head>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        $('.hover').click(function (e) {
+            $(this).parent().toggleClass('active');
+        })
+
+        $(document).ready(function () {
+            // 1차 카테고리 드래그 정렬 (맨 마지막 추가 버튼 제외)
+            $('.acodion-menu').sortable({
+                items: '> li:not(:has(.add-1depth))',
+                handle: '.click',
+                placeholder: 'ui-state-highlight',
+                cancel: 'button, input'
+            });
+
+            // 2차 카테고리 드래그 정렬
+            $('.sub').sortable({
+                connectWith: '.sub',
+                placeholder: "ui-state-highlight",
+                items: '> li:not(:has(.add-2depth))',
+                containment: "parent"
+            });
+
+            // 삭제 버튼
+            $(document).on('click', '.delete', function () {
+                if (confirm("정말 삭제하시겠습니까?")) {
+                    $(this).closest('li').remove();
+                    alert("카테고리가 삭제되었습니다.\n※ '수정하기' 버튼을 눌러야 실제 반영됩니다.");
+                }
+            });
+
+
+            // 1차 카테고리 토글
+            $(document).on('click', '.click', function (e) {
+                e.preventDefault();
+                $(this).closest('li').toggleClass('active');
+            });
+
+            // 1차 카테고리 추가 버튼 클릭
+            $(document).on('click', '.add-1depth', function (e) {
+                e.preventDefault();
+                const $li = $(this).closest('li');
+                $li.html(`
+                    <input type="text" placeholder="새 카테고리명">
+                    <button class="add-category">추가</button>
+                    <button class="delete">취소</button>
+                `);
+            });
+
+            // 1차 카테고리 최종 추가
+            $(document).on('click', '.add-category', function () {
+                const newName = $(this).prev('input').val().trim();
+                const $li = $(this).closest('li');
+
+                if (!newName) {
+                    alert("카테고리명을 입력해주세요.");
+                    return;
+                }
+
+                const newCategory = `
+                    <li>
+                        <a href="#" class="click">▼ ${newName}</a>
+                        <button class="delete">삭제</button>
+                        <ul class="sub">
+                            ${getAdd2depthTemplate()}
+                        </ul>
+                    </li>
+                `;
+
+                $li.replaceWith(newCategory + getAdd1depthTemplate());
+                $('.sub').sortable('refresh');
+            });
+
+            // 2차 카테고리 추가 클릭
+            $(document).on('click', '.add-2depth', function (e) {
+                e.preventDefault();
+                const $li = $(this).closest('li');
+                $li.html(`
+                    <input type="text" placeholder="새 하위 카테고리명">
+                    <button class="add-subcategory">추가</button>
+                    <button class="delete">취소</button>
+                `);
+            });
+
+            // 2차 카테고리 최종 추가
+            $(document).on('click', '.add-subcategory', function () {
+                const newName = $(this).prev('input').val().trim();
+                const $li = $(this).closest('li');
+
+                if (!newName) {
+                    alert("하위 카테고리명을 입력해주세요.");
+                    return;
+                }
+
+                const newSub = `
+                    <li>
+                        <a href="#">${newName}</a>
+                        <button class="delete">삭제</button>
+                    </li>
+                `;
+
+                $li.replaceWith(newSub + getAdd2depthTemplate());
+                $('.sub').sortable('refresh');
+            });
+
+            // 수정하기 (순서 저장 포함)
+            document.querySelector('.modify').addEventListener('click', () => {
+                const data = [];
+
+                $('.acodion-menu > li').not(':has(.add-1depth)').each(function (i) {
+                    const parentName = $(this).find('> a.click').text().replace(/▼|\+/g, '').trim();
+                    const parentId = $(this).data('id');
+
+                    if (!parentName) return;
+
+                    const parent = {
+                        id: parentId || null,
+                        name: parentName,
+                        sortOrder: i + 1,
+                        children: []
+                    };
+
+                    $(this).find('.sub > li').not(':has(.add-2depth)').each(function (j) {
+                        const childName = $(this).find('a').text().replace('+', '').trim();
+                        const childId = $(this).data('id');
+
+                        if (!childName) return;
+
+                        parent.children.push({
+                            id: childId || null,
+                            name: childName,
+                            sortOrder: j + 1
+                        });
+                    });
+
+                    data.push(parent);
+                });
+
+                // JSON 전송
+                fetch('/admin/config/category/update', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                })
+                    .then(res => res.text())
+                    .then(result => {
+                        if (result === "success") {
+                            alert("카테고리가 저장되었습니다.");
+                            location.reload();
+                        } else {
+                            alert("저장 실패");
+                        }
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        alert("서버 오류");
+                    });
+            });
+
+            function getAdd1depthTemplate() {
+                return `
+                    <li>
+                        <a href="#" class="add-1depth">➕ 1차 카테고리 추가</a>
+                        <button class="delete">삭제</button>
+                        <ul class="sub">
+                            ${getAdd2depthTemplate()}
+                        </ul>
+                    </li>
+                `;
+            }
+
+            function getAdd2depthTemplate() {
+                return `
+                    <li>
+                        <a href="#" class="add-2depth">➕ 2차 카테고리 추가</a>
+                        <button class="delete">삭제</button>
+                    </li>
+                `;
+            }
+        });
+    });
+</script>
+
+
+<body>
+<th:block th:include="/common/_admin_header"/>
+<main>
+    <div class="main-wrapper">
+        <th:block th:include="/common/_admin_aside"/>
+
+        <div class="main">
+            <div class="setting">
+                <h1>카테고리</h1>
+                <ul>
+                    <li><a th:href="@{/admin/index}">HOME &nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/config/basic}">환경설정 &nbsp;>&nbsp;</a></li>
+                    <li><a th:href="@{/admin/config/category}"><span>카테고리 &nbsp;</span></a></li>
+                </ul>
+            </div>
+            <div class="line"></div>
+            <div class="container">
+                <div class="cate">
+                    <h2>카테고리 관리</h2>
+                    <div class="cate-text p-div">
+                        <p>쇼핑몰 메인, 상품 페이지 사이드 카테고리 메뉴입니다.</p>
+                    </div>
+                    <div class="category">
+                        <ul class="acodion-menu">
+                            <th:block th:each="parent : ${categories}">
+                                <li th:if="${parent.parent == null}" th:data-id="${parent.cateId}">
+                                    <a href="#" class="click">▼ [[${parent.cateName}]]</a>
+                                    <button class="delete">삭제</button>
+
+                                    <ul class="sub">
+                                        <th:block th:each="child : ${categories}">
+                                            <li th:if="${child.parent != null and child.parent.cateId == parent.cateId}"
+                                                th:data-id="${child.cateId}">
+                                                <a href="#">[[${child.cateName}]]</a>
+                                                <button class="delete">삭제</button>
+                                            </li>
+                                        </th:block>
+
+                                        <li>
+                                            <a href="#" class="add-2depth">➕ 2차 카테고리 추가</a>
+                                            <button class="delete">삭제</button>
+                                        </li>
+                                    </ul>
+                                </li>
+                            </th:block>
+
+                            <li>
+                                <a href="#" class="add-1depth">➕ 1차 카테고리 추가</a>
+                                <button class="delete">삭제</button>
+                                <ul class="sub">
+                                    <li>
+                                        <a href="#" class="add-2depth">➕ 2차 카테고리 추가</a>
+                                        <button class="delete">삭제</button>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
+
+
+                    </div>
+                </div>
+                <div class="cate-info">
+                    <p>카테고리 메뉴 순서를 변경할 때 드래그 앤 드롭으로 1차, 2차 카테고리 메뉴 이동 후 수정하기 클릭</p>
+                </div>
+                <div>
+                    <button class="modify">수정하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:include="/common/_admin_footer"/>
+</body>
+</html>
